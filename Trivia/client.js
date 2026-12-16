@@ -1,119 +1,120 @@
-document.addEventListener('DOMContentLoaded', () => {
-  const links = document.querySelectorAll('nav a');
-  const sections = document.querySelectorAll('section');
+// Trivia game front end. Talks to server.js:
+//   GET /api/categories          -> [{ slug, label }]
+//   GET /api/trivia/:category    -> { category, questions: [{ question, answers, correctAnswer }] }
+// All text from the trivia service is inserted with textContent, never innerHTML.
 
-  links.forEach(link => {
-    link.addEventListener('click', e => {
-      e.preventDefault(); // Prevent page reload
-      const targetId = link.getAttribute('data-link');
+const homeScreen = document.getElementById('homeScreen');
+const quizScreen = document.getElementById('quizScreen');
+const categorySelect = document.getElementById('categorySelect');
+const startBtn = document.getElementById('startBtn');
+const homeMessage = document.getElementById('homeMessage');
+const quizTitle = document.getElementById('quizTitle');
+const quizForm = document.getElementById('quizForm');
+const quizContainer = document.getElementById('quizContainer');
+const submitBtn = document.getElementById('submitBtn');
+const resultDiv = document.getElementById('result');
+const backBtn = document.getElementById('backBtn');
 
-      sections.forEach(s => s.classList.remove('active'));
+let questions = [];
 
-      const activeSection = document.getElementById(targetId);
-      if (activeSection) activeSection.classList.add('active');
-    });
-  });
-
-
-  const quizContainer = document.getElementById('quizContainer');
-  const submitBtn = document.getElementById('submit');
-  const resultDiv = document.getElementById('result');
-
-  if (!quizContainer || !submitBtn || !resultDiv) {
-    console.error('Quiz elements not found in DOM.');
-    return;
+async function getJson(url) {
+  const response = await fetch(url);
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(body.error || `Request failed (HTTP ${response.status}).`);
   }
+  return body;
+}
 
-  const sourceSelector = document.createElement('select');
-  sourceSelector.innerHTML = `
-    <option value="/api/general">General</option>
-    <option value="/api/history">History</option>
-    <option value="/api/politic">Politics</option>
-    <option value="/api/mythology">Mythology</option>
-    <option value="/api/geography">Geography</option>
-  `;
-  quizContainer.parentNode.insertBefore(sourceSelector, quizContainer);
+function showScreen(screen) {
+  homeScreen.classList.toggle('hidden', screen !== homeScreen);
+  quizScreen.classList.toggle('hidden', screen !== quizScreen);
+}
 
-  let questions = [];
-
-  function decodeHTML(str) {
-    const txt = document.createElement('textarea');
-    txt.innerHTML = str;
-    return txt.value;
+async function loadCategories() {
+  try {
+    const categories = await getJson('/api/categories');
+    categorySelect.replaceChildren(
+      ...categories.map(({ slug, label }) => new Option(label, slug)),
+    );
+    categorySelect.disabled = false;
+    startBtn.disabled = false;
+  } catch (error) {
+    homeMessage.textContent = `Could not load categories: ${error.message}`;
   }
+}
 
-  async function loadQuiz(apiUrl) {
-    if (!apiUrl) return;
-    try {
-      quizContainer.innerHTML = 'Loading quiz...';
-      resultDiv.textContent = '';
+function renderQuestions() {
+  const fieldsets = questions.map((q, i) => {
+    const fieldset = document.createElement('fieldset');
+    fieldset.className = 'question';
 
-      const res = await fetch(apiUrl);
-      if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
+    const legend = document.createElement('legend');
+    legend.textContent = `Q${i + 1}: ${q.question}`;
+    fieldset.append(legend);
 
-      const data = await res.json();
-      questions = Array.isArray(data.results) ? data.results : data;
-
-      if (!questions.length) {
-        quizContainer.innerHTML = 'No questions found.';
-        return;
-      }
-
-      quizContainer.innerHTML = '';
-      questions.forEach((q, i) => {
-        const answers = [...(q.incorrect_answers || []), q.correct_answer]
-            .sort(() => Math.random() - 0.5);
-
-        const div = document.createElement('div');
-        div.classList.add('question');
-        div.innerHTML = `
-          <h3>Q${i + 1}: ${decodeHTML(q.question)}</h3>
-          ${answers.map(ans => `
-            <label>
-              <input type="radio" name="question${i}" value="${ans}">
-              ${decodeHTML(ans)}
-            </label><br>
-          `).join('')}
-        `;
-        quizContainer.appendChild(div);
-      });
-
-    } catch (error) {
-      quizContainer.innerHTML = 'Error loading quiz questions.';
-      console.error('Quiz Load Error:', error);
+    for (const answer of q.answers) {
+      const label = document.createElement('label');
+      label.className = 'answer';
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = `question${i}`;
+      input.value = answer;
+      label.append(input, ` ${answer}`);
+      fieldset.append(label);
     }
-  }
-
-  submitBtn.addEventListener('click', () => {
-    let score = 0;
-
-    questions.forEach((q, i) => {
-      const selected = document.querySelector(`input[name="question${i}"]:checked`);
-      if (selected && selected.value === q.correct_answer) {
-        score++;
-      }
-    });
-
-    resultDiv.textContent = `You scored ${score} out of ${questions.length}`;
+    return fieldset;
   });
 
-  sourceSelector.addEventListener('change', () => {
-    loadQuiz(sourceSelector.value);
+  quizContainer.replaceChildren(...fieldsets);
+}
+
+async function startQuiz() {
+  const slug = categorySelect.value;
+  const label = categorySelect.selectedOptions[0]?.textContent ?? slug;
+
+  questions = [];
+  quizTitle.textContent = label;
+  quizContainer.textContent = 'Loading quiz…';
+  resultDiv.textContent = '';
+  submitBtn.disabled = true;
+  showScreen(quizScreen);
+
+  try {
+    const data = await getJson(`/api/trivia/${encodeURIComponent(slug)}`);
+    questions = data.questions;
+    renderQuestions();
+    submitBtn.disabled = false;
+  } catch (error) {
+    quizContainer.textContent = error.message;
+  }
+}
+
+function submitQuiz(event) {
+  event.preventDefault();
+  let score = 0;
+
+  questions.forEach((q, i) => {
+    const selected = quizForm.querySelector(`input[name="question${i}"]:checked`);
+    if (selected?.value === q.correctAnswer) {
+      score++;
+    }
+
+    // Show the right answer, and mark a wrong choice.
+    for (const input of quizForm.querySelectorAll(`input[name="question${i}"]`)) {
+      input.disabled = true;
+      const label = input.parentElement;
+      label.classList.toggle('correct', input.value === q.correctAnswer);
+      label.classList.toggle('incorrect', input.checked && input.value !== q.correctAnswer);
+    }
   });
 
-  function autoCycleCategories(delay = 3000) {
-    const options = sourceSelector.options;
-    let index = 0;
-    const interval = setInterval(() => {
-      if (index >= options.length) {
-        clearInterval(interval);
-        return;
-      }
-      sourceSelector.selectedIndex = index;
-      sourceSelector.dispatchEvent(new Event('change'));
-      index++;
-    }, delay);
-  }
-  loadQuiz(sourceSelector.value);
+  submitBtn.disabled = true;
+  resultDiv.textContent = `You scored ${score} out of ${questions.length}`;
+}
 
-});
+startBtn.addEventListener('click', startQuiz);
+quizForm.addEventListener('submit', submitQuiz);
+backBtn.addEventListener('click', () => showScreen(homeScreen));
+
+loadCategories();
