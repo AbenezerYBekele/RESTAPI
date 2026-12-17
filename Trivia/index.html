@@ -53,45 +53,61 @@
          margin-top: 20px;
          font-weight: bold;
       }
+      fieldset.question {
+         border: none;
+         padding: 0;
+      }
+      fieldset.question legend {
+         font-weight: bold;
+         margin-bottom: 8px;
+      }
+      .answer {
+         display: block;
+         padding: 4px 6px;
+         border-radius: 4px;
+      }
+      .answer.correct {
+         background-color: rgba(76, 175, 80, 0.6);
+      }
+      .answer.incorrect {
+         background-color: rgba(244, 67, 54, 0.6);
+      }
+      .error {
+         color: #ffd2cc;
+      }
+      .hidden {
+         display: none;
+      }
+      button:disabled {
+         opacity: 0.6;
+         cursor: default;
+      }
    </style>
 </head>
 <body>
 
-<div class="card" id="homeScreen">
+<main class="card" id="homeScreen">
    <h1>Trivia Game</h1>
-   <p>Select a category to start:</p>
-   <select id="categorySelect">
-      <option value="/api/general">General</option>
-      <option value="/api/history">History</option>
-      <option value="/api/politic">Politics</option>
-      <option value="/api/mythology">Mythology</option>
-      <option value="/api/geography">Geography</option>
+   <label for="categorySelect">Select a category to start:</label>
+   <br>
+   <select id="categorySelect" disabled>
+      <option>Loading categories…</option>
    </select>
    <br>
-   <button id="startBtn">Start Game</button>
-</div>
+   <button id="startBtn" type="button" disabled>Start Game</button>
+   <p id="homeMessage" class="error" role="alert"></p>
+</main>
 
-<div class="card" id="quizScreen" style="display: none;">
-   <div id="quizContainer"></div>
-   <button id="submit">Submit Quiz</button>
-   <div id="result"></div>
-</div>
+<main class="card hidden" id="quizScreen">
+   <h2 id="quizTitle"></h2>
+   <form id="quizForm">
+      <div id="quizContainer" aria-live="polite"></div>
+      <button id="submitBtn" type="submit" disabled>Submit Quiz</button>
+   </form>
+   <div id="result" role="status"></div>
+   <button id="backBtn" type="button">Choose another category</button>
+</main>
 
 <script src="client.js"></script>
-<script>
-
-   document.getElementById('startBtn').addEventListener('click', () => {
-      const category = document.getElementById('categorySelect').value;
-      document.getElementById('homeScreen').style.display = 'none';
-      document.getElementById('quizScreen').style.display = 'block';
-
-      if (typeof loadQuiz === 'function') {
-         loadQuiz(category);
-      } else {
-         console.error("loadQuiz function not found. Make sure it's exposed from client.js");
-      }
-   });
-</script>
-
 </body>
 </html>

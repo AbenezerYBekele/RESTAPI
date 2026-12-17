@@ -1,101 +1,95 @@
+# Trivia Game & Example REST API
 
-## Trivia Game & Example REST API
-  This repository contains two main components:\
-  1. A functional, web-based Trivia Game that fetches questions from a public API and allows users to play.\
-  2. A separate, self-contained Example REST API (RESTapi.js) that demonstrates how to build a full CRUD (Create, Read, Update, Delete) server with Node.js and Express.\
+[![CI](https://github.com/AbenezerYBekele/RESTAPI/actions/workflows/ci.yml/badge.svg)](https://github.com/AbenezerYBekele/RESTAPI/actions/workflows/ci.yml)
 
+Two small Node.js + Express projects in one repository:
+
+1. **A trivia game.** A browser front end and an Express server that fetches questions from the [Open Trivia Database](https://opentdb.com/) for the category you pick.
+2. **An example CRUD REST API** (`RESTapi_Example.js`) for managing your own trivia questions, with input validation. It is independent of the game.
 
 <img width="324" height="392" alt="Screenshot 2026-07-06 220028" src="https://github.com/user-attachments/assets/e7a3979a-260a-4cfc-a172-0bc9d1225684" />
 <img width="324" height="391" alt="Screenshot 2026-07-06 220118" src="https://github.com/user-attachments/assets/22956aee-f21d-41bd-9316-7abec5befe1b" />
 <img width="319" height="379" alt="Screenshot 2026-07-06 220206" src="https://github.com/user-attachments/assets/155f474a-d9ee-43b5-91cf-967b8bb54e88" />
 
+**Stack:** Node.js 20+ · Express 5 · vanilla JavaScript · `node:test` · GitHub Actions
 
-The primary application is the trivia game. The RESTapi.js file is included as a standalone educational example and is not used by the main trivia game.
-## Part 1: The Trivia Game
-  The trivia game is a client-server application where the frontend (index.html and client.js) communicates with a Node.js backend (server.js). The backend acts as a simple proxy, fetching quiz questions from the public Open Trivia Database and serving them to the client.
-  Key Features
- * **Live Data**: Questions are fetched in real-time from the Open Trivia Database.
- * **Multiple Categories**: Play quizzes from five different categories: General Knowledge, History, Politics, Mythology, and Geography.
- * **Dynamic UI**: The quiz interface is built dynamically with vanilla JavaScript. Questions are loaded, and results are calculated without ever reloading the page.
- * **Simple Backend**: The Express.js server (server.js) has a single responsibility: to fetch data from the external API for the frontend.
+## Getting started
 
-## Part 2: The Example REST API (RESTapi.js)
-Included in this repository is RESTapi.js, a standalone file that creates a complete REST API for managing a list of custom trivia questions.
-Purpose
-This file is a practical example of how to build a REST API with Node.js that can:
-* **Create**: Add new questions.
-* **Read**: Get a list of all questions or a single question by its ID.
-* **Update**: Modify an existing question.
-* **Delete**: Remove a question.
+```bash
+git clone https://github.com/AbenezerYBekele/RESTAPI.git
+cd RESTAPI
+npm install
+```
 
-**Note:** This API operates on an in-memory array, meaning any questions you add, update, or delete will be lost when the server is stopped. It is designed for demonstration purposes.
-\
-## Getting Started
+### Play the trivia game
 
-### Prerequisites
-*   [Node.js](https://nodejs.org/) and `npm` must be installed on your machine.
+```bash
+npm start
+```
 
-### Installation
-1.  Clone the repository:
-    ```bash
-    git clone https://your-repository-url.git
-    ```
-2.  Navigate into the project directory:
-    ```bash
-    cd your-repository-name
-    ```
-3.  Install the required dependencies:
-    ```bash
-    npm install express axios body-parser cors
-    ```
+Open http://localhost:3000, pick a category and press **Start Game**. After you submit, the game shows your score, the right answers, and which of your answers were wrong.
 
-## How to Run
+### Run the example CRUD API
 
-You can run either the Trivia Game server or the example REST API server. Since they are both configured for port 3000, they cannot be run at the same time without modification.
+```bash
+npm run start:api
+```
 
-### Option A: Run the Trivia Game
-This will start the server that the `index.html` page needs to fetch quiz questions.
+It listens on http://localhost:3001, so it can run next to the game. Try it with curl or Postman:
 
-1.  In your terminal, run the following command:
-    ```bash
-    node server.js
-    ```
-    You should see the message: `Server is running on port 3000`
+```bash
+curl -X POST http://localhost:3001/api/questions \
+  -H "Content-Type: application/json" \
+  -d '{"category":"science","question":"What is H2O?","correct_answer":"Water","incorrect_answers":["Salt","Air"]}'
+```
 
-2.  Open the `webapp/index.html` file in your web browser. You can now select a category and play the game.
+Both servers read the `PORT` environment variable if you need another port.
 
-### Option B: Run the Example REST API
-This will start the standalone CRUD API. You can use a tool like [Postman](https://www.postman.com/) or `curl` to interact with it.
+### Run the tests
 
-1.  In your terminal, run the following command:
-    ```bash
-    node RESTapi.js
-    ```
-    You should see the message: `Trivia REST API running at http://localhost:3000`
+```bash
+npm test
+```
 
-2.  The API is now running. You can send requests to its endpoints as documented below.
+## API reference
 
-## API Endpoint Documentation
+### Trivia game server (`server.js`)
 
-### Trivia Game API (`server.js`)
-These are the endpoints used by the game's frontend to get questions from the Open Trivia Database.
+| Method | Endpoint | Description |
+| :-- | :-- | :-- |
+| `GET` | `/api/categories` | The playable categories: `[{ slug, label }]` |
+| `GET` | `/api/trivia/:category` | 10 questions: `{ category, questions: [{ question, difficulty, answers, correctAnswer }] }` |
 
-| Method | Endpoint          | Description                                    |
-| :----- | :---------------- | :--------------------------------------------- |
-| `GET`  | `/api/general`    | Fetches 10 general knowledge questions.        |
-| `GET`  | `/api/history`    | Fetches 10 history questions.                  |
-| `GET`  | `/api/politic`    | Fetches 10 politics questions.                 |
-| `GET`  | `/api/mythology`  | Fetches 10 mythology questions.                |
-| `GET`  | `/api/geography`  | Fetches 10 geography questions.                |
+Categories: `general`, `history`, `politics`, `mythology`, `geography`. An unknown category returns `404`. If the Open Trivia Database is unreachable, the server returns `502`. If it is rate-limiting (it allows one request every 5 seconds), the server returns `503` with a `Retry-After` header.
 
+### Example CRUD API (`RESTapi_Example.js`)
 
-### Example CRUD API (`RESTapi.js`)
-These are the endpoints for the standalone example API for managing custom questions.
+| Method | Endpoint | Description |
+| :-- | :-- | :-- |
+| `GET` | `/api/questions` | All questions. Optional `?category=` filter (case-insensitive) |
+| `GET` | `/api/questions/:id` | One question |
+| `POST` | `/api/questions` | Create a question. Returns `201` and a `Location` header |
+| `PUT` | `/api/questions/:id` | Replace a question |
+| `DELETE` | `/api/questions/:id` | Delete a question. Returns `204` |
 
-| Method   | Endpoint              | Description                                                |
-| :------- | :-------------------- | :--------------------------------------------------------- |
-| `GET`    | `/api/questions`      | Get all questions. Supports `?category=` filter.           |
-| `GET`    | `/api/questions/:id`  | Get a single question by its ID.                           |
-| `POST`   | `/api/questions`      | Create a new question. Requires a JSON body.               |
-| `PUT`    | `/api/questions/:id`  | Update an existing question. Requires a JSON body.         |
-| `DELETE` | `/api/questions/:id`  | Delete a question by its ID.                               |
+A question looks like `{ "category", "question", "correct_answer", "incorrect_answers": [1 to 5 strings] }`. Invalid input returns `400` with an `errors` array that explains each problem. Unknown ids return `404`. Every error, including malformed JSON, is returned as JSON.
+
+Data is kept in memory, so it resets when the server restarts.
+
+## How it works
+
+- **The server cleans up the data.** It asks Open Trivia DB for URL-encoded text, decodes it, and shuffles the answers before sending them. The browser receives plain strings.
+- **No HTML injection.** The front end builds the quiz with DOM methods and `textContent`, so text from the trivia service is always shown as text, never run as HTML.
+- **Unbiased shuffling.** Answers are shuffled with Fisher-Yates. The common `array.sort(() => Math.random() - 0.5)` trick makes some orders more likely than others.
+- **Ids are never reused.** The CRUD API uses a counter rather than "highest id + 1", so deleting the newest question and creating another can't give two different questions the same id.
+- **Testable by design.** Both files export a `createApp()` function. The tests start a fresh app on a free port and replace the trivia service with a fake, so they never touch the network.
+
+## Project structure
+
+```
+server.js              Trivia game server (Express) and static file hosting
+Trivia/index.html      Game page
+Trivia/client.js       Game logic in the browser
+RESTapi_Example.js     Standalone CRUD API for custom questions
+test/                  Tests for both servers (node:test)
+```

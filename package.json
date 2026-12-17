@@ -1,18 +1,21 @@
 {
-  "name": "express_restapi",
+  "name": "trivia-game-rest-api",
   "version": "1.0.0",
-  "description": "",
-  "main": "../node_modules/index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
+  "description": "A trivia game backed by the Open Trivia Database, plus an example CRUD REST API built with Express.",
+  "main": "server.js",
+  "private": true,
   "license": "ISC",
   "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "start:api": "node RESTapi_Example.js",
+    "test": "node --test test/*.test.js"
+  },
   "dependencies": {
-    "axios": "^1.11.0",
-    "express": "^5.1.0",
-    "joi": "^13.1.0"
+    "cors": "^2.8.5",
+    "express": "^5.1.0"
   }
 }
